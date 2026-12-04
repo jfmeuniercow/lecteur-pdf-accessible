@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecteur PDF accessible</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-clair">
+<a class="skip" href="#pageBox">Aller au document</a>
+
+<header>
+  <h1>Lecteur PDF accessible</h1>
+  <div class="row">
+    <label class="btn" for="fileInput">Ouvrir un PDF</label>
+    <input type="file" id="fileInput" accept="application/pdf" class="sr">
+    <button id="btnPrev" aria-label="Page précédente">◀</button>
+    <span id="pageLabel" aria-live="polite">Aucun document</span>
+    <button id="btnNext" aria-label="Page suivante">▶</button>
+    <button id="btnZoomOut" aria-label="Zoom arrière">−</button>
+    <button id="btnZoomIn" aria-label="Zoom avant">+</button>
+    <button id="btnKeys">Raccourcis clavier</button>
+  </div>
+</header>
+
+<main>
+  <section id="viewer" aria-label="Document">
+    <div id="pageBox">
+      <canvas id="pdfCanvas"></canvas>
+      <div id="textLayer"></div>
+      <canvas id="annCanvas"></canvas>
+    </div>
+  </section>
+
+  <aside aria-label="Outils">
+    <fieldset>
+      <legend>Affichage</legend>
+      <label>Thème
+        <select id="theme">
+          <option value="theme-clair">Clair</option>
+          <option value="theme-sombre">Sombre</option>
+          <option value="theme-contraste">Jaune sur noir</option>
+        </select>
+      </label>
+      <label>Taille de l'interface
+        <input type="range" id="uiSize" min="16" max="28" value="16">
+      </label>
+      <label><input type="checkbox" id="invert"> Inverser les couleurs du PDF</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Lecture à voix haute</legend>
+      <label>Voix <select id="voice"></select></label>
+      <label>Vitesse
+        <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
+      </label>
+      <div class="row">
+        <button id="btnRead">Lire (sélection ou page)</button>
+        <button id="btnStop">Arrêter</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Annotation</legend>
+      <div class="row" role="radiogroup" aria-label="Outil">
+        <label><input type="radio" name="tool" value="select" checked> Sélection</label>
+        <label><input type="radio" name="tool" value="pen"> Crayon</label>
+        <label><input type="radio" name="tool" value="highlight"> Surligneur</label>
+        <label><input type="radio" name="tool" value="note"> Note</label>
+      </div>
+      <label>Couleur <input type="color" id="color" value="#e53935"></label>
+      <div class="row">
+        <button id="btnUndo">Annuler le dernier</button>
+        <button id="btnExport">Enregistrer le PDF annoté</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Reconnaissance de texte (OCR)</legend>
+      <button id="btnOcr">Reconnaître le texte de la page</button>
+      <textarea id="ocrText" rows="6" aria-label="Texte reconnu"></textarea>
+      <button id="btnReadOcr">Lire ce texte</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Réponses orales</legend>
+      <button id="btnRec" aria-pressed="false">Démarrer l'enregistrement</button>
+      <ul id="recList"></ul>
+    </fieldset>
+  </aside>
+</main>
+
+<p id="status" role="status" aria-live="polite"></p>
+
+<dialog id="keysDialog">
+  <h2>Raccourcis clavier</h2>
+  <p>Cliquez sur « Changer », puis appuyez sur la nouvelle combinaison.</p>
+  <table id="keysTable"></table>
+  <div class="row">
+    <button id="btnKeysReset">Rétablir les valeurs par défaut</button>
+    <button id="btnKeysClose">Fermer</button>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
