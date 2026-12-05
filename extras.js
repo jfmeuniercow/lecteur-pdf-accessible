@@ -13,12 +13,12 @@ async function initPiper() {
   let entries = [];
   try {
     const all = await window.piperTts.voices();
-    entries = Object.keys(all)
-      .filter((k) => k.startsWith('fr_'))
-      .map((k) => {
-        const v = all[k] || {};
-        const lang = v.language && (v.language.name_native || v.language.code) || 'fr';
-        return [k, (v.name || k) + ' — ' + lang + ', ' + (v.quality || '')];
+    const list = Array.isArray(all) ? all : Object.values(all);
+    entries = list
+      .filter((v) => v && String(v.key).startsWith('fr_'))
+      .map((v) => {
+        const lang = (v.language && (v.language.name_native || v.language.code)) || 'fr';
+        return [v.key, (v.name || v.key) + ' — ' + lang + ', ' + (v.quality || '')];
       });
   } catch (e) { /* on utilise la liste de secours */ }
   if (!entries.length) entries = FALLBACK_VOICES;
@@ -40,16 +40,40 @@ window.addEventListener('piper-failed', () => {
 });
 if (window.piperTts) initPiper();
 
+// Un seul élément audio, "déverrouillé" par un geste de l'utilisateur (nécessaire sur iPhone/iPad et Safari).
+const SILENT_WAV = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+function getPlayer() {
+  if (!state.player) state.player = new Audio();
+  return state.player;
+}
+function unlockAudio() {
+  if (state.audioUnlocked) return;
+  try {
+    const p = getPlayer();
+    p.src = SILENT_WAV;
+    const r = p.play();
+    if (r && r.then) r.then(() => { state.audioUnlocked = true; p.pause(); }).catch(() => {});
+  } catch (e) { /* ignore */ }
+}
 function playBlob(blob) {
   return new Promise((resolve) => {
+    const p = getPlayer();
     const url = URL.createObjectURL(blob);
-    const a = new Audio(url);
-    a.playbackRate = parseFloat($('rate').value);
-    state.audio = a;
-    const end = () => { URL.revokeObjectURL(url); if (state.audio === a) state.audio = null; state.audioDone = null; resolve(); };
+    p.onended = null; p.onerror = null;
+    p.src = url;
+    p.defaultPlaybackRate = parseFloat($('rate').value);
+    p.playbackRate = parseFloat($('rate').value);
+    state.audio = p;
+    const end = () => {
+      p.onended = null; p.onerror = null;
+      URL.revokeObjectURL(url);
+      if (state.audio === p) state.audio = null;
+      state.audioDone = null;
+      resolve();
+    };
     state.audioDone = end;
-    a.onended = end; a.onerror = end;
-    a.play().catch(end);
+    p.onended = end; p.onerror = end;
+    p.play().catch((err) => { state.playError = err; end(); });
   });
 }
 async function speakPiper(start, id) {
@@ -71,6 +95,13 @@ async function speakPiper(start, id) {
       say('Lecture en cours.');
       await playBlob(blob);
       if (id !== state.speechId) return;
+      if (state.playError) {
+        const err = state.playError; state.playError = null;
+        say(err.name === 'NotAllowedError'
+          ? 'Le navigateur a bloqué le son. Touchez de nouveau « Lire » (une seule fois suffit ensuite).'
+          : 'Lecture impossible : ' + err.message);
+        return;
+      }
     }
     say('Lecture terminée.');
   } catch (e) {

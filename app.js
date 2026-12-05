@@ -369,6 +369,7 @@ function speakBrowser(start, id) {
   say('Lecture en cours.');
 }
 function speakParts(start) {
+  if (typeof unlockAudio === 'function') unlockAudio();
   stopSpeaking();
   const id = ++state.speechId;
   if ($('engine').value === 'piper' && window.piperTts && typeof speakPiper === 'function') {
@@ -394,6 +395,7 @@ function stopSpeaking() {
   }
 }
 async function readCurrent() {
+  if (typeof unlockAudio === 'function') unlockAudio();
   if (!state.pdf) { say('Ouvrez d\'abord un PDF.'); return; }
   const sel = window.getSelection().toString().trim();
   if (sel) { speak(sel); return; }

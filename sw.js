@@ -1,6 +1,6 @@
 'use strict';
 // Met en cache l'application et ses bibliothèques après un premier usage, pour fonctionner hors ligne.
-const CACHE = 'lecteur-pdf-accessible-v3';
+const CACHE = 'lecteur-pdf-accessible-v4';
 const SHELL = ['./', 'index.html', 'app.js', 'extras.js', 'style.css'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'huggingface.co', 'hf.co', 'tessdata.projectnaptha.com', 'unpkg.com'];
 
