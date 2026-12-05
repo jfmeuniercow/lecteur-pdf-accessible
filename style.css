@@ -4,38 +4,65 @@
 
 html { font-size:16px; }
 body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui, sans-serif; }
-.sr { position:absolute; left:-9999px; }
-.skip { position:absolute; left:-9999px; }
+.sr, .skip { position:absolute; left:-9999px; }
 .skip:focus { left:8px; top:8px; background:var(--bg); padding:.5rem; z-index:10; }
 
 header { padding:.5rem 1rem; background:var(--panel); border-bottom:2px solid var(--border); }
 h1 { font-size:1.2rem; margin:.2rem 0 .5rem; }
+h1 small { font-weight:400; opacity:.7; }
 .row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.inline { display:inline-flex; gap:.3rem; align-items:center; }
+.hint { margin:0; font-size:.9rem; opacity:.85; }
 
-button, .btn, select, textarea, input[type=color] {
+button, .btn, select, textarea, input[type=color], input[type=number], input[type=search] {
   font:inherit; color:var(--fg); background:var(--bg);
   border:2px solid var(--border); border-radius:6px; padding:.4rem .7rem;
 }
+input[type=number] { width:4.5rem; }
+input[type=search] { flex:1 1 8rem; min-width:0; }
 button, .btn { cursor:pointer; }
 button:hover, .btn:hover { border-color:var(--accent); }
 :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 button[aria-pressed="true"] { background:var(--accent); color:var(--bg); }
 
-main { display:flex; flex-wrap:wrap; gap:1rem; padding:1rem; }
-#viewer { flex:1 1 480px; overflow:auto; max-height:85vh; background:#777; padding:1rem; text-align:center; }
+main { display:flex; flex-wrap:wrap; gap:1rem; padding:1rem; align-items:flex-start; }
+#viewer { flex:1 1 480px; overflow:auto; max-height:88vh; background:#777; padding:1rem; text-align:center; }
 #pageBox { position:relative; display:inline-block; background:#fff; }
 #pageBox canvas { display:block; }
 #annCanvas { position:absolute; left:0; top:0; touch-action:none; pointer-events:none; }
-#textLayer { position:absolute; inset:0; overflow:hidden; line-height:1; opacity:.25; }
+#textLayer { position:absolute; inset:0; overflow:hidden; line-height:1; }
 #textLayer span { position:absolute; white-space:pre; color:transparent; transform-origin:0 0; cursor:text; }
-#textLayer ::selection { background:#2196f3; color:transparent; }
-.invert #pdfCanvas { filter:invert(1) hue-rotate(180deg); }
+#textLayer span.hit { background:rgba(255,152,0,.5); }
+#textLayer ::selection { background:rgba(33,150,243,.4); }
 
-aside { flex:0 1 320px; display:flex; flex-direction:column; gap:.8rem; }
-fieldset { border:2px solid var(--border); border-radius:8px; display:flex; flex-direction:column; gap:.5rem; }
+/* Couleurs du document */
+.mode-inverse #pdfCanvas { filter:invert(1) hue-rotate(180deg); }
+.mode-sepia #pdfCanvas { filter:sepia(.8) brightness(.95); }
+.mode-gris #pdfCanvas { filter:grayscale(1); }
+.mode-contraste #pdfCanvas { filter:grayscale(1) contrast(1.8); }
+
+aside { flex:0 1 340px; display:flex; flex-direction:column; gap:.8rem; max-height:88vh; overflow:auto; padding-right:.3rem; }
+fieldset { border:2px solid var(--border); border-radius:8px; display:flex; flex-direction:column; gap:.5rem; margin:0; }
 legend { font-weight:700; padding:0 .4rem; }
+details { border:2px solid var(--border); border-radius:8px; padding:.5rem; }
+summary { font-weight:700; cursor:pointer; }
+#outlineList { list-style:none; padding-left:.5rem; margin:.5rem 0 0; }
+#outlineList button { border:none; background:none; text-align:left; padding:.2rem; text-decoration:underline; color:var(--accent); }
 textarea { width:100%; box-sizing:border-box; }
+
+#readView {
+  --rv-font:system-ui, sans-serif; --rv-size:22px; --rv-line:1.7; --rv-space:.04em;
+  font-family:var(--rv-font); font-size:var(--rv-size); line-height:var(--rv-line); letter-spacing:var(--rv-space);
+  max-height:16rem; overflow:auto; border:2px solid var(--border); border-radius:6px; padding:.6rem;
+}
+#readView span { cursor:pointer; border-radius:3px; }
+#readView span.current { background:var(--accent); color:var(--bg); }
+
 #status { padding:0 1rem 1rem; min-height:1.5rem; }
 #recList { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.4rem; }
 dialog { background:var(--bg); color:var(--fg); border:2px solid var(--border); border-radius:8px; max-width:90vw; }
 #keysTable td { padding:.3rem .6rem; }
+
+.formrow { display:flex; flex-direction:column; gap:.2rem; margin:.4rem 0; }
+.formrow label { font-weight:600; }
+#sigCanvas { width:100%; max-width:600px; background:#fff; border:2px solid var(--border); border-radius:6px; touch-action:none; }
