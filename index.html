@@ -10,15 +10,19 @@
 <a class="skip" href="#pageBox">Aller au document</a>
 
 <header>
-  <h1>Lecteur PDF accessible</h1>
+  <h1>Lecteur PDF accessible <small>v0.3</small></h1>
   <div class="row">
     <label class="btn" for="fileInput">Ouvrir un PDF</label>
     <input type="file" id="fileInput" accept="application/pdf" class="sr">
     <button id="btnPrev" aria-label="Page précédente">◀</button>
-    <span id="pageLabel" aria-live="polite">Aucun document</span>
+    <label class="inline">Page
+      <input type="number" id="pageInput" min="1" value="1" aria-label="Numéro de page">
+    </label>
+    <span id="pageTotal" aria-live="polite">/ –</span>
     <button id="btnNext" aria-label="Page suivante">▶</button>
     <button id="btnZoomOut" aria-label="Zoom arrière">−</button>
     <button id="btnZoomIn" aria-label="Zoom avant">+</button>
+    <button id="btnFit">Ajuster à la largeur</button>
     <button id="btnKeys">Raccourcis clavier</button>
   </div>
 </header>
@@ -35,22 +39,52 @@
   <aside aria-label="Outils">
     <fieldset>
       <legend>Affichage</legend>
-      <label>Thème
+      <label>Thème de l'interface
         <select id="theme">
           <option value="theme-clair">Clair</option>
           <option value="theme-sombre">Sombre</option>
           <option value="theme-contraste">Jaune sur noir</option>
         </select>
       </label>
+      <label>Couleurs du document
+        <select id="pdfMode">
+          <option value="mode-normal">Normales</option>
+          <option value="mode-inverse">Inversées (fond noir)</option>
+          <option value="mode-sepia">Sépia (fond crème)</option>
+          <option value="mode-gris">Niveaux de gris</option>
+          <option value="mode-contraste">Contraste élevé</option>
+        </select>
+      </label>
       <label>Taille de l'interface
         <input type="range" id="uiSize" min="16" max="28" value="16">
       </label>
-      <label><input type="checkbox" id="invert"> Inverser les couleurs du PDF</label>
     </fieldset>
 
     <fieldset>
+      <legend>Recherche</legend>
+      <div class="row">
+        <input type="search" id="searchInput" aria-label="Texte à chercher" placeholder="Mot ou expression">
+        <button id="btnFindPrev" aria-label="Résultat précédent">↑</button>
+        <button id="btnFindNext" aria-label="Résultat suivant">↓</button>
+      </div>
+    </fieldset>
+
+    <details>
+      <summary>Table des matières</summary>
+      <ul id="outlineList"><li>Aucun document</li></ul>
+    </details>
+
+    <fieldset>
       <legend>Lecture à voix haute</legend>
-      <label>Voix <select id="voice"></select></label>
+      <label>Type de voix
+        <select id="engine">
+          <option value="piper">Voix naturelles (Piper, libre)</option>
+          <option value="navigateur">Voix du navigateur</option>
+        </select>
+      </label>
+      <label>Voix naturelle <select id="piperVoice"><option value="fr_FR-siwis-medium">Siwis (femme, France)</option></select></label>
+      <button id="btnVoiceDl" disabled>Télécharger la voix à l'avance (environ 60 Mo)</button>
+      <label>Voix du navigateur <select id="voice"></select></label>
       <label>Vitesse
         <input type="range" id="rate" min="0.5" max="2" step="0.1" value="1">
       </label>
@@ -61,36 +95,105 @@
     </fieldset>
 
     <fieldset>
-      <legend>Annotation</legend>
-      <div class="row" role="radiogroup" aria-label="Outil">
-        <label><input type="radio" name="tool" value="select" checked> Sélection</label>
-        <label><input type="radio" name="tool" value="pen"> Crayon</label>
-        <label><input type="radio" name="tool" value="highlight"> Surligneur</label>
-        <label><input type="radio" name="tool" value="note"> Note</label>
+      <legend>Vue lecture</legend>
+      <p class="hint">Le texte lu s'affiche ici, phrase par phrase. Touchez une phrase pour reprendre la lecture à cet endroit.</p>
+      <div class="row">
+        <label>Police
+          <select id="rvFont">
+            <option value="system-ui, sans-serif">Sans empattement</option>
+            <option value="Verdana, sans-serif">Verdana</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Comic Sans MS', 'Comic Neue', cursive">Comic Sans</option>
+            <option value="'Courier New', monospace">Courier</option>
+          </select>
+        </label>
+        <label>Taille <input type="range" id="rvSize" min="16" max="48" value="22"></label>
+        <label>Interligne <input type="range" id="rvLine" min="1.2" max="2.6" step="0.1" value="1.7"></label>
+        <label>Espacement <input type="range" id="rvSpace" min="0" max="0.2" step="0.02" value="0.04"></label>
       </div>
-      <label>Couleur <input type="color" id="color" value="#e53935"></label>
+      <div id="readView" tabindex="0" aria-label="Texte lu"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Annotation</legend>
+      <div class="row" role="radiogroup" aria-label="Outil de dessin">
+        <label><input type="radio" name="tool" value="select" checked> Sélection de texte</label>
+        <label><input type="radio" name="tool" value="pen"> Crayon</label>
+        <label><input type="radio" name="tool" value="note"> Note</label>
+        <label><input type="radio" name="tool" value="text"> Texte libre</label>
+        <label><input type="radio" name="tool" value="sign"> Signature</label>
+      </div>
+      <button id="btnSign">Créer ma signature</button>
+      <p class="hint">En mode « Sélection de texte », sélectionnez des mots puis utilisez les boutons ci-dessous.</p>
+      <div class="row">
+        <button id="btnHl">Surligner</button>
+        <button id="btnUl">Souligner</button>
+        <button id="btnSt">Barrer</button>
+      </div>
+      <div class="row">
+        <label>Surligneur <input type="color" id="hlColor" value="#ffeb3b"></label>
+        <label>Crayon, soulignement <input type="color" id="color" value="#e53935"></label>
+      </div>
       <div class="row">
         <button id="btnUndo">Annuler le dernier</button>
-        <button id="btnExport">Enregistrer le PDF annoté</button>
+        <button id="btnClear">Effacer la page</button>
       </div>
     </fieldset>
 
     <fieldset>
       <legend>Reconnaissance de texte (OCR)</legend>
+      <p class="hint">La lecture lance l'OCR automatiquement si la page ne contient pas de texte.</p>
       <button id="btnOcr">Reconnaître le texte de la page</button>
-      <textarea id="ocrText" rows="6" aria-label="Texte reconnu"></textarea>
+      <textarea id="ocrText" rows="5" aria-label="Texte reconnu"></textarea>
       <button id="btnReadOcr">Lire ce texte</button>
+      <button id="btnSearchable">Rendre tout le PDF cherchable (OCR du document)</button>
     </fieldset>
+
+    <fieldset>
+      <legend>Pages</legend>
+      <div class="row">
+        <button id="btnPageUp">Déplacer avant</button>
+        <button id="btnPageDown">Déplacer après</button>
+        <button id="btnPageRotate">Pivoter de 90°</button>
+        <button id="btnPageDelete">Supprimer la page</button>
+      </div>
+      <label class="btn" for="mergeInput">Ajouter un autre PDF à la fin</label>
+      <input type="file" id="mergeInput" accept="application/pdf" class="sr">
+      <button id="btnExtract">Extraire des pages dans un nouveau PDF</button>
+    </fieldset>
+
+    <details>
+      <summary>Formulaire</summary>
+      <div id="formFields"><p>Aucun document</p></div>
+    </details>
 
     <fieldset>
       <legend>Réponses orales</legend>
       <button id="btnRec" aria-pressed="false">Démarrer l'enregistrement</button>
       <ul id="recList"></ul>
     </fieldset>
+
+    <fieldset>
+      <legend>Enregistrer</legend>
+      <label><input type="checkbox" id="attach" checked> Joindre les enregistrements au PDF</label>
+      <label><input type="checkbox" id="flatten"> Intégrer les annotations dans la page (visibles dans tous les lecteurs)</label>
+      <button id="btnExport">Enregistrer le PDF annoté</button>
+    </fieldset>
   </aside>
 </main>
 
 <p id="status" role="status" aria-live="polite"></p>
+
+<dialog id="sigDialog">
+  <h2>Ma signature</h2>
+  <p>Dessinez votre signature avec le doigt, le stylet ou la souris.</p>
+  <canvas id="sigCanvas" width="600" height="200" aria-label="Zone de signature"></canvas>
+  <div class="row">
+    <button id="btnSigClear">Effacer</button>
+    <button id="btnSigCancel">Annuler</button>
+    <button id="btnSigUse">Utiliser cette signature</button>
+  </div>
+</dialog>
 
 <dialog id="keysDialog">
   <h2>Raccourcis clavier</h2>
@@ -105,6 +208,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script type="module">
+import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/+esm')
+  .then((m) => { window.piperTts = m; window.dispatchEvent(new Event('piper-ready')); })
+  .catch((e) => { console.warn('Voix naturelles indisponibles', e); window.dispatchEvent(new Event('piper-failed')); });
+</script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
